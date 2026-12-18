@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Application Information — {{ scholarship.name }}{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top: 36px;">
+  <div class="container" style="max-width: 780px;">
+    <a href="{{ url_for('results') }}" style="display: inline-flex; align-items: center; gap: 6px; margin-bottom: 18px; font-weight: 600;">
+      <i class="fa-solid fa-arrow-left"></i> Back to Scholarships
+    </a>
+
+    <div class="panel">
+      <div class="badge-group" style="margin-bottom: 14px;">
+        <span class="badge badge-type">{{ scholarship.category_type }}</span>
+        <span class="badge badge-demo">Link Unavailable</span>
+      </div>
+
+      <h1 style="font-size: 1.75rem; margin-bottom: 6px;">{{ scholarship.name }}</h1>
+      <p style="color: var(--text-muted); margin-bottom: 20px;">
+        <i class="fa-solid fa-building-columns"></i> {{ scholarship.provider }}
+      </p>
+
+      <div class="alert alert-warning" style="margin-bottom: 22px;">
+        <div>
+          <strong><i class="fa-solid fa-circle-info"></i> Official Application Link Not Available</strong>
+          <p style="margin-top: 6px; font-size: 0.92rem;">
+            This scholarship is a demonstration entry or does not currently have an official external application URL configured.
+            No application has been submitted. Please verify with your college scholarship cell or official state/central portal before applying.
+          </p>
+        </div>
+      </div>
+
+      <div class="meta-grid" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); padding: 16px;">
+        <div class="meta-item">
+          <strong>Amount</strong>
+          <span>{{ scholarship.amount }}</span>
+        </div>
+        <div class="meta-item">
+          <strong>Deadline</strong>
+          <span>{{ scholarship.deadline }}</span>
+        </div>
+        <div class="meta-item">
+          <strong>Max Family Income</strong>
+          <span>₹{{ "{:,}".format(scholarship.max_income) }} / year</span>
+        </div>
+        <div class="meta-item">
+          <strong>Minimum Score</strong>
+          <span>{{ scholarship.min_percentage }}%</span>
+        </div>
+      </div>
+
+      <h3 style="margin: 20px 0 10px;">Prepare These Required Documents</h3>
+      <ul style="list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;">
+        {% for doc in scholarship.documents_list %}
+          <li style="background: var(--bg-page); border: 1px solid var(--border); padding: 10px 14px; border-radius: 10px; font-size: 0.9rem;">
+            <i class="fa-regular fa-square-check" style="color: var(--primary); margin-right: 6px;"></i> {{ doc }}
+          </li>
+        {% endfor %}
+      </ul>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--border);">
+        <a href="{{ url_for('scholarship_detail', sch_id=scholarship.id) }}" class="btn btn-primary">
+          <i class="fa-solid fa-circle-info"></i> View Full Details
+        </a>
+        <a href="{{ url_for('download_checklist', sch_id=scholarship.id) }}" class="btn btn-outline">
+          <i class="fa-solid fa-file-arrow-down"></i> Download Document Checklist
+        </a>
+        <a href="{{ url_for('results') }}" class="btn btn-soft">
+          Browse Other Scholarships
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

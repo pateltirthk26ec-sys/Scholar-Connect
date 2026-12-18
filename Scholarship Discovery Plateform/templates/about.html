@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}About Us — ScholarConnect{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-tag">Our Mission</span>
+      <h2>Making Scholarships Simple for Every Indian Student</h2>
+      <p>ScholarConnect bridges the information gap for rural, first-generation, and financially weaker students across India.</p>
+    </div>
+
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num"><i class="fa-solid fa-bullseye"></i></div>
+        <h3>Zero Guesswork</h3>
+        <p>Instead of browsing dozens of confusing portals, students enter their details once and see only scholarships they actually qualify for.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num"><i class="fa-solid fa-list-check"></i></div>
+        <h3>Document Readiness</h3>
+        <p>Every scholarship includes a downloadable required-document checklist so first-year college students never miss paperwork.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num"><i class="fa-solid fa-language"></i></div>
+        <h3>Bilingual Support</h3>
+        <p>Switch seamlessly between English and Gujarati (ગુજરાતી) from the navigation bar for an inclusive, accessible experience.</p>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top: 36px; background: var(--gradient-soft); border-color: #c7d2fe;">
+      <h3 style="margin-bottom: 10px;"><i class="fa-solid fa-triangle-exclamation" style="color: var(--warning);"></i> Demonstration Notice</h3>
+      <p style="color: var(--text-muted);">
+        All scholarship names, providers, deadlines, and external application links pre-loaded in ScholarConnect are
+        <strong>demonstration records</strong> created to showcase the platform's eligibility matching, dashboard, and admin workflows.
+        Do not treat sample deadlines or links as active real-world scholarship applications.
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}

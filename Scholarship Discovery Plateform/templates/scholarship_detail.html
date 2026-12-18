@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}{{ scholarship.name }} — ScholarConnect{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top: 36px;">
+  <div class="container" style="max-width: 900px;">
+    <a href="{{ url_for('results') }}" style="display: inline-flex; align-items: center; gap: 6px; margin-bottom: 18px; font-weight: 600;">
+      <i class="fa-solid fa-arrow-left"></i> Back to Scholarships
+    </a>
+
+    <div class="panel">
+      <div class="card-top" style="margin-bottom: 16px;">
+        <div class="badge-group">
+          <span class="badge badge-type">{{ scholarship.category_type }}</span>
+          <span class="badge badge-demo">Demonstration Data</span>
+          {% if is_eligible is true %}
+            <span class="badge badge-match"><i class="fa-solid fa-circle-check"></i> You Qualify</span>
+          {% elif is_eligible is false %}
+            <span class="badge badge-urgent"><i class="fa-solid fa-circle-xmark"></i> Criteria Not Met</span>
+          {% endif %}
+        </div>
+        <button type="button" class="save-btn {{ 'saved' if scholarship.is_saved }}" data-id="{{ scholarship.id }}" title="Save scholarship">
+          <i class="{{ 'fa-solid' if scholarship.is_saved else 'fa-regular' }} fa-heart"></i>
+        </button>
+      </div>
+
+      <h1 style="font-size: 1.85rem; margin-bottom: 6px;">{{ scholarship.name }}</h1>
+      <p style="color: var(--text-muted); margin-bottom: 20px;">
+        <i class="fa-solid fa-building-columns"></i> Provided by <strong>{{ scholarship.provider }}</strong>
+      </p>
+
+      <div class="meta-grid" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); padding: 16px;">
+        <div class="meta-item">
+          <strong>Scholarship Amount</strong>
+          <span>{{ scholarship.amount }}</span>
+        </div>
+        <div class="meta-item">
+          <strong>Application Deadline</strong>
+          <span>
+            {{ scholarship.deadline }}
+            {% if scholarship.days_left is not none and scholarship.days_left >= 0 %}
+              ({{ scholarship.days_left }} days left)
+            {% endif %}
+          </span>
+        </div>
+        <div class="meta-item">
+          <strong>Max Family Income</strong>
+          <span>₹{{ "{:,}".format(scholarship.max_income) }} / year</span>
+        </div>
+        <div class="meta-item">
+          <strong>Minimum Score</strong>
+          <span>{{ scholarship.min_percentage }}%</span>
+        </div>
+      </div>
+
+      <h3 style="margin: 20px 0 8px;">About This Scholarship</h3>
+      <p style="color: var(--text-muted);">{{ scholarship.description }}</p>
+
+      <h3 style="margin: 22px 0 10px;">Eligibility Criteria</h3>
+      <ul style="padding-left: 20px; color: var(--text-muted); line-height: 1.9;">
+        <li><strong>Eligible States:</strong> {{ scholarship.eligible_states }}</li>
+        <li><strong>Categories:</strong> {{ scholarship.eligible_categories }}</li>
+        <li><strong>Education Levels:</strong> {{ scholarship.education_levels }}</li>
+        <li><strong>Eligible Courses:</strong> {{ scholarship.course_keywords }}</li>
+        <li><strong>Gender:</strong> {{ scholarship.eligible_gender }}</li>
+        {% if scholarship.disability_only %}
+          <li><strong>Special Requirement:</strong> Exclusively for Persons with Disabilities (PwD 40%+)</li>
+        {% endif %}
+      </ul>
+
+      {% if match_reasons %}
+        <div style="margin-top: 20px; padding: 16px; background: var(--success-bg); border-radius: 12px;">
+          <strong style="color: #166534; display: block; margin-bottom: 6px;">
+            <i class="fa-solid fa-check-double"></i> Why Your Profile Matches:
+          </strong>
+          <ul style="padding-left: 20px; color: #166534; font-size: 0.92rem;">
+            {% for reason in match_reasons %}
+              <li>{{ reason }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+
+      <h3 style="margin: 24px 0 10px;">Required Documents Checklist</h3>
+      <ul style="list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;">
+        {% for doc in scholarship.documents_list %}
+          <li style="background: var(--bg-page); border: 1px solid var(--border); padding: 10px 14px; border-radius: 10px; font-size: 0.9rem;">
+            <i class="fa-regular fa-square-check" style="color: var(--primary); margin-right: 6px;"></i> {{ doc }}
+          </li>
+        {% endfor %}
+      </ul>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border);">
+        {% if scholarship.has_valid_apply_url %}
+          <a href="{{ scholarship.apply_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-lg">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> Apply Now (Official Portal)
+          </a>
+        {% else %}
+          <a href="{{ url_for('scholarship_apply', sch_id=scholarship.id) }}" class="btn btn-primary btn-lg">
+            <i class="fa-solid fa-circle-info"></i> Apply Now (Application Info)
+          </a>
+        {% endif %}
+        <a href="{{ url_for('download_checklist', sch_id=scholarship.id) }}" class="btn btn-outline btn-lg">
+          <i class="fa-solid fa-file-arrow-down"></i> Download Document Checklist
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

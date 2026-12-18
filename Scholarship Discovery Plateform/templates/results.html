@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Scholarship Results — ScholarConnect{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top: 36px;">
+  <div class="container">
+    <div class="dashboard-header" style="margin-top: 0;">
+      <div>
+        <span class="section-tag">
+          {% if mode == 'matched' and has_profile %}Matched to Your Profile{% else %}All Demonstration Scholarships{% endif %}
+        </span>
+        <h1 style="font-size: 2rem;" data-i18n="results_title">Scholarship Discovery</h1>
+        <p style="color: var(--text-muted);">
+          Showing <strong>{{ scholarships|length }}</strong> scholarship{{ 's' if scholarships|length != 1 }}
+          {% if filter_type != 'All' %} in <strong>{{ filter_type }}</strong>{% endif %}
+          {% if query %} matching "<strong>{{ query }}</strong>"{% endif %}.
+        </p>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="{{ url_for('eligibility') }}" class="btn btn-outline btn-sm">
+          <i class="fa-solid fa-sliders"></i> {{ 'Edit Eligibility Profile' if has_profile else 'Enter Eligibility Details' }}
+        </a>
+        {% if has_profile %}
+          {% if mode == 'matched' %}
+            <a href="{{ url_for('results', mode='all', type=filter_type, q=query) }}" class="btn btn-soft btn-sm">
+              View All Scholarships
+            </a>
+          {% else %}
+            <a href="{{ url_for('results', mode='matched', type=filter_type, q=query) }}" class="btn btn-primary btn-sm">
+              Show Only Eligible Matches
+            </a>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Search & Filters -->
+    <div class="filter-panel">
+      <form method="GET" action="{{ url_for('results') }}" class="search-row">
+        <input type="hidden" name="mode" value="{{ mode }}" />
+        <input type="hidden" name="type" value="{{ filter_type }}" />
+        <div class="search-input-wrap">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" name="q" value="{{ query }}" placeholder="Search scholarships by name, provider, or course..." />
+        </div>
+        <button type="submit" class="btn btn-primary">Search</button>
+        {% if query or filter_type != 'All' %}
+          <a href="{{ url_for('results', mode=mode) }}" class="btn btn-outline">Reset</a>
+        {% endif %}
+      </form>
+
+      <div class="filter-pills">
+        <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-light); margin-right: 4px;">Filter:</span>
+        <a href="{{ url_for('results', mode=mode, type='All', q=query) }}"
+           class="pill-link {{ 'active' if filter_type == 'All' }}">All</a>
+        {% for t in scholarship_types %}
+          <a href="{{ url_for('results', mode=mode, type=t, q=query) }}"
+             class="pill-link {{ 'active' if filter_type == t }}">{{ t }}</a>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Results Grid -->
+    {% if scholarships %}
+      <div class="cards-grid">
+        {% for sch in scholarships %}
+          <article class="scholarship-card">
+            <div>
+              <div class="card-top">
+                <div class="badge-group">
+                  <span class="badge badge-type">{{ sch.category_type }}</span>
+                  <span class="badge badge-demo">Demo</span>
+                  {% if sch.days_left is not none and 0 <= sch.days_left <= 15 %}
+                    <span class="badge badge-urgent">
+                      <i class="fa-solid fa-clock"></i> {{ sch.days_left }}d left
+                    </span>
+                  {% endif %}
+                  {% if mode == 'matched' or sch.get('is_eligible') %}
+                    <span class="badge badge-match"><i class="fa-solid fa-check"></i> Eligible</span>
+                  {% endif %}
+                </div>
+                <button type="button" class="save-btn {{ 'saved' if sch.is_saved }}" data-id="{{ sch.id }}" title="Save scholarship">
+                  <i class="{{ 'fa-solid' if sch.is_saved else 'fa-regular' }} fa-heart"></i>
+                </button>
+              </div>
+
+              <h3>{{ sch.name }}</h3>
+              <p class="provider-text"><i class="fa-solid fa-building-columns"></i> {{ sch.provider }}</p>
+
+              <div class="meta-grid">
+                <div class="meta-item">
+                  <strong>Amount</strong>
+                  <span>{{ sch.amount }}</span>
+                </div>
+                <div class="meta-item">
+                  <strong>Deadline</strong>
+                  <span>{{ sch.deadline }}</span>
+                </div>
+              </div>
+
+              <p class="criteria-line">
+                <strong>Eligibility:</strong> {{ sch.education_levels }} • Max ₹{{ "{:,}".format(sch.max_income) }} • Min {{ sch.min_percentage }}% • {{ sch.eligible_states }}
+              </p>
+
+              <p class="doc-preview">
+                <strong>Required Documents:</strong> {{ sch.required_documents }}
+              </p>
+            </div>
+
+            <div class="card-actions">
+              <a href="{{ url_for('scholarship_detail', sch_id=sch.id) }}" class="btn btn-outline btn-sm">
+                <i class="fa-solid fa-circle-info"></i> View Details
+              </a>
+              {% if sch.has_valid_apply_url %}
+                <a href="{{ sch.apply_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+                  <i class="fa-solid fa-arrow-up-right-from-square"></i> Apply Now
+                </a>
+              {% else %}
+                <a href="{{ url_for('scholarship_apply', sch_id=sch.id) }}" class="btn btn-primary btn-sm">
+                  <i class="fa-solid fa-circle-info"></i> Apply Now
+                </a>
+              {% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="panel" style="text-align: center; padding: 48px 24px;">
+        <div class="stat-icon" style="width: 64px; height: 64px; font-size: 1.6rem; margin-bottom: 16px;">
+          <i class="fa-solid fa-folder-open"></i>
+        </div>
+        <h3>No Matching Scholarships Found</h3>
+        <p style="color: var(--text-muted); max-width: 520px; margin: 10px auto 22px;">
+          We could not find any scholarships matching your current criteria or filter selection.
+          Try clearing your search filter, switching to "View All Scholarships", or updating your eligibility details.
+        </p>
+        <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+          <a href="{{ url_for('eligibility') }}" class="btn btn-primary">Update Eligibility Form</a>
+          <a href="{{ url_for('results', mode='all') }}" class="btn btn-outline">Browse All Scholarships</a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

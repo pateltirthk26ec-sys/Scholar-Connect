@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard — ScholarConnect{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top: 28px;">
+  <div class="container">
+    <div class="dashboard-header">
+      <div>
+        <span class="section-tag">Student Workspace</span>
+        <h1 style="font-size: 2rem;" data-i18n="dash_title">Welcome, {{ g.user.name }}</h1>
+        <p style="color: var(--text-muted);">Track your matching scholarships, saved favorites, and upcoming deadlines.</p>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="{{ url_for('eligibility') }}" class="btn btn-primary">
+          <i class="fa-solid fa-pen-to-square"></i> {{ 'Update Profile' if g.profile else 'Complete Eligibility Form' }}
+        </a>
+        <a href="{{ url_for('results') }}" class="btn btn-outline">
+          <i class="fa-solid fa-magnifying-glass"></i> View Matches
+        </a>
+      </div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-bullseye"></i></div>
+        <div class="stat-value">{{ matched_scholarships|length }}</div>
+        <div class="stat-label">Matching Scholarships</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-heart"></i></div>
+        <div class="stat-value">{{ saved_scholarships|length }}</div>
+        <div class="stat-label">Saved Scholarships</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-bell"></i></div>
+        <div class="stat-value">{{ upcoming_deadlines|length }}</div>
+        <div class="stat-label">Deadlines Within 30 Days</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
+        <div class="stat-value">{{ recently_viewed|length }}</div>
+        <div class="stat-label">Recently Viewed</div>
+      </div>
+    </div>
+
+    <div class="dash-grid">
+      <!-- Left Column -->
+      <div>
+        <!-- Recommendations -->
+        <div class="panel">
+          <div class="panel-title">
+            <span><i class="fa-solid fa-wand-magic-sparkles" style="color: var(--primary);"></i> Recommended For You</span>
+            <a href="{{ url_for('results', mode='matched') }}" style="font-size: 0.88rem;">View all &rarr;</a>
+          </div>
+          {% if not g.profile %}
+            <p style="color: var(--text-muted); margin-bottom: 14px;">
+              Complete your 3-step eligibility profile to see scholarships matched specifically to your income, category, state, and marks.
+            </p>
+            <a href="{{ url_for('eligibility') }}" class="btn btn-primary btn-sm">Fill Eligibility Form</a>
+          {% elif matched_scholarships %}
+            <div class="cards-grid" style="grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));">
+              {% for sch in matched_scholarships[:4] %}
+                <div class="scholarship-card" style="padding: 18px;">
+                  <div>
+                    <div class="card-top">
+                      <span class="badge badge-type">{{ sch.category_type }}</span>
+                      <button type="button" class="save-btn {{ 'saved' if sch.is_saved }}" data-id="{{ sch.id }}">
+                        <i class="{{ 'fa-solid' if sch.is_saved else 'fa-regular' }} fa-heart"></i>
+                      </button>
+                    </div>
+                    <h3 style="font-size: 1rem;">{{ sch.name }}</h3>
+                    <p class="provider-text">{{ sch.amount }} • Due {{ sch.deadline }}</p>
+                  </div>
+                  <div class="card-actions">
+                    <a href="{{ url_for('scholarship_detail', sch_id=sch.id) }}" class="btn btn-outline btn-sm">Details</a>
+                    <a href="{{ url_for('download_checklist', sch_id=sch.id) }}" class="btn btn-soft btn-sm">Checklist</a>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p style="color: var(--text-muted);">No scholarships strictly matched your current profile. Try browsing all scholarships.</p>
+          {% endif %}
+        </div>
+
+        <!-- Saved Scholarships -->
+        <div class="panel">
+          <div class="panel-title">
+            <span><i class="fa-solid fa-heart" style="color: #e11d48;"></i> Saved Scholarships</span>
+          </div>
+          {% if saved_scholarships %}
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Scholarship</th>
+                    <th>Amount</th>
+                    <th>Deadline</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for sch in saved_scholarships %}
+                    <tr>
+                      <td><strong>{{ sch.name }}</strong><br /><small style="color: var(--text-light);">{{ sch.provider }}</small></td>
+                      <td>{{ sch.amount }}</td>
+                      <td>{{ sch.deadline }}</td>
+                      <td>
+                        <a href="{{ url_for('scholarship_detail', sch_id=sch.id) }}" class="btn btn-outline btn-sm">View</a>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p style="color: var(--text-muted);">You haven't saved any scholarships yet. Click the heart icon on any scholarship card to save it here.</p>
+          {% endif %}
+        </div>
+
+        <!-- Recently Viewed -->
+        <div class="panel">
+          <div class="panel-title">
+            <span><i class="fa-solid fa-clock-rotate-left" style="color: var(--secondary);"></i> Recently Viewed</span>
+          </div>
+          {% if recently_viewed %}
+            <ul style="list-style: none;">
+              {% for sch in recently_viewed %}
+                <li style="padding: 10px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                  <div>
+                    <a href="{{ url_for('scholarship_detail', sch_id=sch.id) }}"><strong>{{ sch.name }}</strong></a>
+                    <div style="font-size: 0.82rem; color: var(--text-light);">{{ sch.provider }} • {{ sch.amount }}</div>
+                  </div>
+                  <a href="{{ url_for('scholarship_detail', sch_id=sch.id) }}" class="btn btn-outline btn-sm">Open</a>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p style="color: var(--text-muted);">Scholarships you open will appear here for quick access.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Right Column -->
+      <div>
+        <!-- Deadline Reminders -->
+        <div class="panel" style="border-color: #fde68a; background: #fffbeb;">
+          <div class="panel-title">
+            <span><i class="fa-solid fa-bell" style="color: var(--warning);"></i> Deadline Reminders</span>
+          </div>
+          {% if upcoming_deadlines %}
+            <ul style="list-style: none;">
+              {% for sch in upcoming_deadlines %}
+                <li style="padding: 10px 0; border-bottom: 1px solid #fef3c7;">
+                  <a href="{{ url_for('scholarship_detail', sch_id=sch.id) }}" style="font-weight: 700; color: var(--text-main);">
+                    {{ sch.name }}
+                  </a>
+                  <div style="font-size: 0.84rem; color: #92400e; margin-top: 2px;">
+                    <i class="fa-solid fa-calendar-day"></i> Due {{ sch.deadline }} ({{ sch.days_left }} days left)
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p style="font-size: 0.9rem; color: #92400e;">No urgent deadlines in the next 30 days.</p>
+          {% endif %}
+        </div>
+
+        <!-- Student Profile Card -->
+        <div class="panel">
+          <div class="panel-title">
+            <span><i class="fa-solid fa-id-card" style="color: var(--primary);"></i> Student Profile</span>
+            <a href="{{ url_for('eligibility') }}" style="font-size: 0.85rem;">Edit</a>
+          </div>
+          {% if g.profile %}
+            <div style="font-size: 0.9rem; line-height: 1.9; color: var(--text-muted);">
+              <div><strong>Name:</strong> {{ g.profile.full_name }}</div>
+              <div><strong>State:</strong> {{ g.profile.state }}</div>
+              <div><strong>Category:</strong> {{ g.profile.category }}</div>
+              <div><strong>Annual Income:</strong> ₹{{ "{:,}".format(g.profile.annual_income) }}</div>
+              <div><strong>Education:</strong> {{ g.profile.education_level }}</div>
+              <div><strong>Course:</strong> {{ g.profile.course_name }}</div>
+              <div><strong>Score:</strong> {{ g.profile.score_value }} ({{ g.profile.score_type }})</div>
+            </div>
+          {% else %}
+            <p style="color: var(--text-muted); font-size: 0.9rem;">No eligibility profile saved yet.</p>
+          {% endif %}
+        </div>
+
+        <!-- Chart.js Breakdown -->
+        <div class="panel">
+          <div class="panel-title">
+            <span><i class="fa-solid fa-chart-pie" style="color: var(--secondary);"></i> Opportunities by Type</span>
+          </div>
+          <canvas id="studentChart" height="220"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const ctx = document.getElementById("studentChart");
+  if (ctx && typeof Chart !== "undefined") {
+    new Chart(ctx, {
+      type: "doughnut",
+      data: {
+        labels: {{ chart_labels|tojson }},
+        datasets: [{
+          data: {{ chart_values|tojson }},
+          backgroundColor: ["#2563eb", "#7c3aed", "#0ea5e9", "#10b981", "#f59e0b"],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { position: "bottom" }
+        }
+      }
+    });
+  }
+</script>
+{% endblock %}

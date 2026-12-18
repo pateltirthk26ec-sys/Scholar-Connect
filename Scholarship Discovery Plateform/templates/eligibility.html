@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}Eligibility Form — ScholarConnect{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="form-card">
+    <div style="text-align: center; margin-bottom: 24px;">
+      <span class="section-tag">3-Step Matching</span>
+      <h2 data-i18n="elig_title">Scholarship Eligibility Finder</h2>
+      <p style="color: var(--text-muted);" data-i18n="elig_subtitle">
+        Fill in your personal, financial, and academic details to unlock exact matches.
+      </p>
+    </div>
+
+    <!-- Stepper -->
+    <div class="stepper">
+      <div class="step-indicator active">
+        <div class="step-circle">1</div>
+        <span>Personal</span>
+      </div>
+      <div class="step-indicator">
+        <div class="step-circle">2</div>
+        <span>Financial</span>
+      </div>
+      <div class="step-indicator">
+        <div class="step-circle">3</div>
+        <span>Academic</span>
+      </div>
+    </div>
+
+    <form id="eligibilityForm" method="POST" action="{{ url_for('eligibility') }}" novalidate>
+      <!-- STEP 1: Personal -->
+      <div class="form-step active">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label for="full_name">1. Full Name *</label>
+            <input type="text" id="full_name" name="full_name" class="form-control"
+                   value="{{ profile.full_name or (g.user.name if g.user else '') }}"
+                   placeholder="Enter your full name" required />
+            <div class="field-error">Please enter your full name.</div>
+          </div>
+
+          <div class="form-group">
+            <label for="state">2. State / Union Territory *</label>
+            <select id="state" name="state" class="form-control" required>
+              <option value="">-- Select State --</option>
+              {% for st in states %}
+                <option value="{{ st }}" {{ 'selected' if profile.state == st }}>{{ st }}</option>
+              {% endfor %}
+            </select>
+            <div class="field-error">Please select your state.</div>
+          </div>
+
+          <div class="form-group">
+            <label for="gender">3. Gender *</label>
+            <select id="gender" name="gender" class="form-control" required>
+              <option value="">-- Select Gender --</option>
+              {% for g_opt in ['Male', 'Female', 'Other'] %}
+                <option value="{{ g_opt }}" {{ 'selected' if profile.gender == g_opt }}>{{ g_opt }}</option>
+              {% endfor %}
+            </select>
+            <div class="field-error">Please select your gender.</div>
+          </div>
+
+          <div class="form-group">
+            <label for="category">4. Social Category *</label>
+            <select id="category" name="category" class="form-control" required>
+              <option value="">-- Select Category --</option>
+              {% for cat in categories %}
+                <option value="{{ cat }}" {{ 'selected' if profile.category == cat }}>{{ cat }}</option>
+              {% endfor %}
+            </select>
+            <div class="field-error">Please select your category.</div>
+          </div>
+
+          <div class="form-group">
+            <label for="disability_status">10. Disability Status (Optional)</label>
+            <select id="disability_status" name="disability_status" class="form-control">
+              {% for dis in ['None', 'Visual Impairment', 'Hearing Impairment', 'Locomotor Disability', 'Other PwD (40%+)'] %}
+                <option value="{{ dis }}" {{ 'selected' if profile.disability_status == dis }}>{{ dis }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="step-nav" style="justify-content: flex-end;">
+          <button type="button" class="btn btn-primary next-step-btn" data-i18n="btn_next">
+            Next Step <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 2: Financial -->
+      <div class="form-step">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label for="annual_income">5. Family Annual Income (in INR ₹) *</label>
+            <input type="number" id="annual_income" name="annual_income" class="form-control"
+                   min="0" step="1000"
+                   value="{{ profile.annual_income if profile.annual_income is defined else '' }}"
+                   placeholder="e.g. 240000 (₹2.4 Lakh)" required />
+            <div class="field-error">Please enter a valid family annual income in ₹.</div>
+            <small style="color: var(--text-light); display: block; margin-top: 6px;">
+              Tip: Enter total yearly income of all earning members as per your Income Certificate (e.g., 250000 for ₹2.5 Lakh).
+            </small>
+          </div>
+        </div>
+
+        <div class="step-nav">
+          <button type="button" class="btn btn-outline prev-step-btn" data-i18n="btn_prev">
+            <i class="fa-solid fa-arrow-left"></i> Previous
+          </button>
+          <button type="button" class="btn btn-primary next-step-btn" data-i18n="btn_next">
+            Next Step <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 3: Academic -->
+      <div class="form-step">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="education_level">6. Current Education Level *</label>
+            <select id="education_level" name="education_level" class="form-control" required>
+              <option value="">-- Select Education Level --</option>
+              {% for lvl in education_levels %}
+                <option value="{{ lvl }}" {{ 'selected' if profile.education_level == lvl }}>{{ lvl }}</option>
+              {% endfor %}
+            </select>
+            <div class="field-error">Please select your education level.</div>
+          </div>
+
+          <div class="form-group">
+            <label for="course_name">7. Course / Stream Name *</label>
+            <input type="text" id="course_name" name="course_name" class="form-control"
+                   value="{{ profile.course_name or '' }}"
+                   placeholder="e.g. B.Tech Computer Engineering, B.Com, Class 12 Science" required />
+            <div class="field-error">Please enter your course or stream name.</div>
+          </div>
+
+          <div class="form-group full">
+            <label for="college_name">8. School / College Name *</label>
+            <input type="text" id="college_name" name="college_name" class="form-control"
+                   value="{{ profile.college_name or '' }}"
+                   placeholder="e.g. Government Engineering College, Gandhinagar" required />
+            <div class="field-error">Please enter your school or college name.</div>
+          </div>
+
+          <div class="form-group">
+            <label for="score_type">9a. Score Format *</label>
+            <select id="score_type" name="score_type" class="form-control" required>
+              <option value="Percentage" {{ 'selected' if profile.score_type != 'CGPA' }}>Percentage (%)</option>
+              <option value="CGPA" {{ 'selected' if profile.score_type == 'CGPA' }}>CGPA (out of 10)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="score_value">9b. Percentage or CGPA *</label>
+            <input type="number" id="score_value" name="score_value" class="form-control"
+                   min="0" max="100" step="0.01"
+                   value="{{ profile.score_value if profile.score_value is defined else '' }}"
+                   placeholder="e.g. 82.5" required />
+            <div class="field-error">Please enter a valid Percentage (0-100) or CGPA (0-10).</div>
+          </div>
+        </div>
+
+        <div class="step-nav">
+          <button type="button" class="btn btn-outline prev-step-btn" data-i18n="btn_prev">
+            <i class="fa-solid fa-arrow-left"></i> Previous
+          </button>
+          <button type="submit" class="btn btn-primary btn-lg" data-i18n="btn_submit_match">
+            <i class="fa-solid fa-magnifying-glass"></i> Find Scholarships
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/eligibility.js') }}"></script>
+{% endblock %}

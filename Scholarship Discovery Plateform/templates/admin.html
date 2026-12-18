@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard — ScholarConnect{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top: 28px;">
+  <div class="container">
+    <div class="dashboard-header">
+      <div>
+        <span class="section-tag">Administration Panel</span>
+        <h1 style="font-size: 2rem;">Admin Dashboard</h1>
+        <p style="color: var(--text-muted);">Manage scholarships, application deadlines, student accounts, and platform analytics.</p>
+      </div>
+    </div>
+
+    <!-- Admin Stats -->
+    <div class="stats-grid" style="margin-bottom: 28px;">
+      <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-award"></i></div>
+        <div class="stat-value">{{ scholarships|length }}</div>
+        <div class="stat-label">Total Scholarships</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
+        <div class="stat-value">{{ users|length }}</div>
+        <div class="stat-label">Total User Accounts</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-bookmark"></i></div>
+        <div class="stat-value">{{ total_saved }}</div>
+        <div class="stat-label">Total Saved Bookmarks</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-chart-column"></i></div>
+        <div class="stat-value">5</div>
+        <div class="stat-label">Scholarship Categories</div>
+      </div>
+    </div>
+
+    <div class="dash-grid">
+      <!-- Add Scholarship Form -->
+      <div class="panel">
+        <div class="panel-title">
+          <span><i class="fa-solid fa-plus-circle" style="color: var(--primary);"></i> Add New Scholarship (Demo)</span>
+        </div>
+        <form method="POST" action="{{ url_for('admin_add_scholarship') }}">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Scholarship Name *</label>
+              <input type="text" name="name" class="form-control" placeholder="[DEMO] ..." required />
+            </div>
+            <div class="form-group">
+              <label>Provider *</label>
+              <input type="text" name="provider" class="form-control" placeholder="e.g. Govt of Gujarat (Demo)" required />
+            </div>
+            <div class="form-group">
+              <label>Category Type *</label>
+              <select name="category_type" class="form-control">
+                {% for t in scholarship_types %}
+                  <option value="{{ t }}">{{ t }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Display Amount *</label>
+              <input type="text" name="amount" class="form-control" placeholder="e.g. ₹25,000 / year" required />
+            </div>
+            <div class="form-group">
+              <label>Numeric Amount (₹)</label>
+              <input type="number" name="amount_numeric" class="form-control" value="25000" />
+            </div>
+            <div class="form-group">
+              <label>Max Family Income (₹) *</label>
+              <input type="number" name="max_income" class="form-control" value="500000" required />
+            </div>
+            <div class="form-group">
+              <label>Eligible Categories (CSV)</label>
+              <input type="text" name="eligible_categories" class="form-control" value="General,OBC,SC,ST,EWS" />
+            </div>
+            <div class="form-group">
+              <label>Eligible States (CSV or All India)</label>
+              <input type="text" name="eligible_states" class="form-control" value="All India" />
+            </div>
+            <div class="form-group">
+              <label>Education Levels (CSV)</label>
+              <input type="text" name="education_levels" class="form-control" value="Undergraduate,Postgraduate" />
+            </div>
+            <div class="form-group">
+              <label>Minimum Percentage (%)</label>
+              <input type="number" step="0.1" name="min_percentage" class="form-control" value="60" />
+            </div>
+            <div class="form-group">
+              <label>Course Keywords (CSV or All)</label>
+              <input type="text" name="course_keywords" class="form-control" value="All" />
+            </div>
+            <div class="form-group">
+              <label>Application Deadline *</label>
+              <input type="date" name="deadline" class="form-control" required />
+            </div>
+            <div class="form-group">
+              <label>Eligible Gender</label>
+              <select name="eligible_gender" class="form-control">
+                <option value="All">All</option>
+                <option value="Female">Female</option>
+                <option value="Male">Male</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Official Apply URL (Optional)</label>
+              <input type="url" name="apply_url" class="form-control" placeholder="https://scholarships.gov.in (leave blank if unavailable)" />
+            </div>
+            <div class="form-group full">
+              <label>Required Documents (comma-separated)</label>
+              <input type="text" name="required_documents" class="form-control" value="Aadhaar Card, Income Certificate, Marksheet, Bank Passbook" />
+            </div>
+            <div class="form-group full">
+              <label>Description</label>
+              <textarea name="description" class="form-control" rows="2" placeholder="Short description of this demonstration scholarship..."></textarea>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">
+            <i class="fa-solid fa-plus"></i> Add Scholarship
+          </button>
+        </form>
+      </div>
+
+      <!-- Chart -->
+      <div class="panel">
+        <div class="panel-title">
+          <span><i class="fa-solid fa-chart-bar" style="color: var(--secondary);"></i> Scholarships by Type</span>
+        </div>
+        <canvas id="adminChart" height="260"></canvas>
+      </div>
+    </div>
+
+    <!-- Manage Scholarships Table -->
+    <div class="panel">
+      <div class="panel-title">
+        <span><i class="fa-solid fa-list" style="color: var(--primary);"></i> Manage Scholarships</span>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Name &amp; Provider</th>
+              <th>Type</th>
+              <th>Amount</th>
+              <th>Update Deadline</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for sch in scholarships %}
+              <tr>
+                <td>
+                  <strong>{{ sch.name }}</strong><br />
+                  <small style="color: var(--text-light);">{{ sch.provider }} • Max ₹{{ "{:,}".format(sch.max_income) }} • {{ sch.min_percentage }}%</small>
+                </td>
+                <td><span class="badge badge-type">{{ sch.category_type }}</span></td>
+                <td>{{ sch.amount }}</td>
+                <td>
+                  <form method="POST" action="{{ url_for('admin_update_deadline', sch_id=sch.id) }}" style="display: flex; gap: 6px; align-items: center;">
+                    <input type="date" name="deadline" value="{{ sch.deadline }}" class="form-control" style="padding: 6px 8px; width: 145px;" />
+                    <button type="submit" class="btn btn-outline btn-sm">Save</button>
+                  </form>
+                </td>
+                <td>
+                  <div style="display: flex; gap: 6px;">
+                    <button type="button" class="btn btn-soft btn-sm" onclick="toggleEditRow('edit-{{ sch.id }}')">Edit</button>
+                    <form method="POST" action="{{ url_for('admin_delete_scholarship', sch_id=sch.id) }}" onsubmit="return confirm('Delete this scholarship?');">
+                      <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              <tr id="edit-{{ sch.id }}" style="display: none; background: var(--bg-page);">
+                <td colspan="5">
+                  <form method="POST" action="{{ url_for('admin_edit_scholarship', sch_id=sch.id) }}">
+                    <div class="form-grid">
+                      <div class="form-group">
+                        <label>Name</label>
+                        <input type="text" name="name" value="{{ sch.name }}" class="form-control" required />
+                      </div>
+                      <div class="form-group">
+                        <label>Provider</label>
+                        <input type="text" name="provider" value="{{ sch.provider }}" class="form-control" required />
+                      </div>
+                      <div class="form-group">
+                        <label>Category Type</label>
+                        <select name="category_type" class="form-control">
+                          {% for t in scholarship_types %}
+                            <option value="{{ t }}" {{ 'selected' if sch.category_type == t }}>{{ t }}</option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                      <div class="form-group">
+                        <label>Amount</label>
+                        <input type="text" name="amount" value="{{ sch.amount }}" class="form-control" required />
+                      </div>
+                      <div class="form-group">
+                        <label>Max Income (₹)</label>
+                        <input type="number" name="max_income" value="{{ sch.max_income }}" class="form-control" required />
+                      </div>
+                      <div class="form-group">
+                        <label>Min Percentage</label>
+                        <input type="number" step="0.1" name="min_percentage" value="{{ sch.min_percentage }}" class="form-control" required />
+                      </div>
+                      <div class="form-group">
+                        <label>Eligible States</label>
+                        <input type="text" name="eligible_states" value="{{ sch.eligible_states }}" class="form-control" />
+                      </div>
+                      <div class="form-group">
+                        <label>Deadline</label>
+                        <input type="date" name="deadline" value="{{ sch.deadline }}" class="form-control" required />
+                      </div>
+                      <input type="hidden" name="amount_numeric" value="{{ sch.amount_numeric }}" />
+                      <input type="hidden" name="eligible_categories" value="{{ sch.eligible_categories }}" />
+                      <input type="hidden" name="education_levels" value="{{ sch.education_levels }}" />
+                      <input type="hidden" name="course_keywords" value="{{ sch.course_keywords }}" />
+                      <input type="hidden" name="eligible_gender" value="{{ sch.eligible_gender }}" />
+                      <input type="hidden" name="required_documents" value="{{ sch.required_documents }}" />
+                      <input type="hidden" name="description" value="{{ sch.description }}" />
+                      <input type="hidden" name="apply_url" value="{{ sch.apply_url }}" />
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">Update Scholarship</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Manage Student Accounts -->
+    <div class="panel">
+      <div class="panel-title">
+        <span><i class="fa-solid fa-user-gear" style="color: var(--secondary);"></i> Manage User Accounts</span>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email &amp; Mobile</th>
+              <th>Profile</th>
+              <th>Role</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+              <tr>
+                <td><strong>{{ u.name }}</strong></td>
+                <td>{{ u.email }}<br /><small style="color: var(--text-light);">{{ u.mobile }}</small></td>
+                <td>
+                  {% if u.state %}
+                    {{ u.state }} • {{ u.category }} • {{ u.education_level }}
+                  {% else %}
+                    <span style="color: var(--text-light);">No profile yet</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="badge {{ 'badge-demo' if u.is_admin else 'badge-type' }}">
+                    {{ 'Admin' if u.is_admin else 'Student' }}
+                  </span>
+                </td>
+                <td>
+                  {% if u.id != g.user.id %}
+                    <div style="display: flex; gap: 6px;">
+                      <form method="POST" action="{{ url_for('admin_toggle_user', user_id=u.id) }}">
+                        <button type="submit" class="btn btn-outline btn-sm">Toggle Role</button>
+                      </form>
+                      <form method="POST" action="{{ url_for('admin_delete_user', user_id=u.id) }}" onsubmit="return confirm('Remove this user account?');">
+                        <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+                      </form>
+                    </div>
+                  {% else %}
+                    <small style="color: var(--text-light);">Current Session</small>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function toggleEditRow(id) {
+    const row = document.getElementById(id);
+    if (row) {
+      row.style.display = row.style.display === "none" ? "table-row" : "none";
+    }
+  }
+
+  const adminCtx = document.getElementById("adminChart");
+  if (adminCtx && typeof Chart !== "undefined") {
+    new Chart(adminCtx, {
+      type: "bar",
+      data: {
+        labels: {{ chart_labels|tojson }},
+        datasets: [{
+          label: "Scholarships",
+          data: {{ chart_values|tojson }},
+          backgroundColor: ["#2563eb", "#7c3aed", "#0ea5e9", "#10b981", "#f59e0b"],
+          borderRadius: 8
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+      }
+    });
+  }
+</script>
+{% endblock %}

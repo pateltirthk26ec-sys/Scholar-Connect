@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Login — ScholarConnect{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="auth-wrapper">
+    <div style="text-align: center; margin-bottom: 24px;">
+      <div class="brand-icon" style="margin: 0 auto 12px;"><i class="fa-solid fa-right-to-bracket"></i></div>
+      <h2>Welcome Back</h2>
+      <p style="color: var(--text-muted); font-size: 0.92rem;">Sign in to access your Student or Admin Dashboard.</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('login', next=request.args.get('next')) }}">
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" class="form-control" placeholder="Enter your email" required />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" class="form-control" placeholder="Enter your password" required />
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%;">
+        <i class="fa-solid fa-unlock"></i> Login
+      </button>
+    </form>
+
+    <div style="margin-top: 20px; padding: 14px; background: var(--bg-page); border: 1px solid var(--border); border-radius: 12px; font-size: 0.84rem; color: var(--text-muted);">
+      <strong>Demo Accounts (for testing):</strong><br />
+      Student: <code>student@scholarconnect.demo</code> / <code>Student@123</code><br />
+      Admin: <code>admin@scholarconnect.demo</code> / <code>Admin@123</code>
+    </div>
+
+    <p style="text-align: center; margin-top: 18px; font-size: 0.9rem; color: var(--text-muted);">
+      New student? <a href="{{ url_for('register') }}"><strong>Create an account</strong></a>
+    </p>
+  </div>
+</div>
+{% endblock %}
